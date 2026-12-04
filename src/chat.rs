@@ -198,6 +198,10 @@ pub enum Notice {
     Presence {
         text: String,
     },
+    /// We were kicked out of a channel.
+    Kicked {
+        text: String,
+    },
 }
 
 #[derive(Debug)]
@@ -227,6 +231,9 @@ pub struct ChatState {
     /// Set when the friends list changed on the server and should be
     /// fetched again with `/friends list`; the UI clears it.
     pub friends_stale: bool,
+    /// Who kicked us, from the server's "<me> has been kicked by <op>" line,
+    /// until our own LEAVE arrives.
+    kicked_by: Option<String>,
     /// Whether we are collecting `/friends list` output.
     reading_friends: bool,
 }
@@ -256,6 +263,7 @@ impl ChatState {
             dnd: false,
             highlight_words: Vec::new(),
             friends_stale: false,
+            kicked_by: None,
             reading_friends: false,
         }
     }
@@ -457,6 +465,23 @@ impl ChatState {
                     format!("{name} joined the channel"),
                 );
             }
+            // PvPGN sends our own LEAVE when we are kicked, and leaves a bot
+            // connection in no channel at all (channel.cpp).
+            ServerEvent::Leave { name } if name.eq_ignore_ascii_case(&self.me) => {
+                let channel = self.channel.take().unwrap_or_default();
+                self.users.clear();
+                self.topic = None;
+                let text = match self.kicked_by.take() {
+                    Some(by) => format!("You were kicked from {channel} by {by}."),
+                    None => format!("You were kicked from {channel}."),
+                };
+                self.push(
+                    MessageKind::Error,
+                    None,
+                    format!("{text} Click it under Channel to rejoin."),
+                );
+                return Some(Notice::Kicked { text });
+            }
             ServerEvent::Leave { name } => {
                 self.users.remove(&name);
                 self.push(
@@ -554,6 +579,9 @@ impl ChatState {
                     return None;
                 }
                 self.reading_friends = false;
+                if let Some(by) = kicked_by(&text, &self.me) {
+                    self.kicked_by = Some(by);
+                }
                 if friends_changed(&text) {
                     self.friends_stale = true;
                 }
@@ -658,6 +686,18 @@ fn is_friends_chrome(text: &str) -> bool {
     (t.starts_with("Your ") && t.contains("Friends List"))
         || t.starts_with("End of Friends List")
         || (!t.is_empty() && t.chars().all(|c| c == '=' || c == '-'))
+}
+
+/// The operator in `<me> has been kicked by <op>.` or `... by <op> (reason).`
+fn kicked_by(text: &str, me: &str) -> Option<String> {
+    let rest = text.trim().strip_prefix(me).or_else(|| {
+        let n = me.len();
+        let head = text.trim().get(..n)?;
+        head.eq_ignore_ascii_case(me).then(|| &text.trim()[n..])
+    })?;
+    let by = rest.strip_prefix(" has been kicked by ")?;
+    let name = by.split([' ', '(']).next()?.trim_end_matches('.');
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// Replies to `/friends add|del|promote|demote` that change the list.
@@ -974,6 +1014,40 @@ mod tests {
             "1004 WHISPER Bob 0000 \"Your friend Bob has left Eurobattle.net.\"",
         ));
         assert!(!s.friends[0].online);
+    }
+
+    #[test]
+    fn being_kicked_leaves_no_channel_but_keeps_it_to_rejoin() {
+        let mut s = ChatState::new("Me");
+        feed(
+            &mut s,
+            &[
+                "1007 CHANNEL \"W3\"",
+                "1001 USER Me 0000 [CHAT]",
+                "1001 USER Op 0008 [W3XP]",
+                "1018 INFO \"Me has been kicked by Op.\"",
+                "1003 LEAVE me 0000",
+            ],
+        );
+        assert_eq!(s.channel, None);
+        assert!(s.users.is_empty());
+        assert_eq!(s.recent_channels, vec!["W3".to_string()]);
+        let last = s.channel_log.messages.back().unwrap();
+        assert!(last.text.starts_with("You were kicked from W3 by Op."));
+
+        // Without the announcement the notice still says what happened.
+        feed(&mut s, &["1007 CHANNEL \"W3\""]);
+        let n = s.apply(parse_line("1003 LEAVE Me 0000"));
+        assert_eq!(
+            n,
+            Some(Notice::Kicked {
+                text: "You were kicked from W3.".into()
+            })
+        );
+        assert_eq!(
+            kicked_by("me has been kicked by Op (spam).", "Me"),
+            Some("Op".into())
+        );
     }
 
     #[test]

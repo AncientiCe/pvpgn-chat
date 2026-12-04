@@ -243,7 +243,13 @@ impl ChatView {
     /// System notification and taskbar flash for whispers and mentions that
     /// arrive while the window is in the background.
     fn notify_user(&self, notices: Vec<Notice>, window: &mut Window, cx: &mut Context<Self>) {
-        if notices.is_empty() || window.is_window_active() {
+        if notices.is_empty() {
+            return;
+        }
+        // A minimized window can still report itself active; it is not in front.
+        let active = window.is_window_active() && window.is_visible();
+        log::debug!("{} notice(s); window active: {active}", notices.len());
+        if active {
             return;
         }
         let enabled = settings(cx).notifications;
@@ -256,15 +262,11 @@ impl ChatView {
                     text,
                 ),
                 Notice::Presence { text } => ("Friends".to_string(), text),
+                Notice::Kicked { text } => ("Kicked".to_string(), text),
             };
             attention = true;
             if enabled {
-                cx.show_system_notification(SystemNotification {
-                    tag: format!("pvpgn-chat/{title}").into(),
-                    title: title.into(),
-                    body: body.into(),
-                    actions: Vec::new(),
-                });
+                crate::toast::show(title, body, cx);
             }
         }
         if attention {
@@ -1045,9 +1047,12 @@ impl ChatView {
                         .child("#"),
                 )
                 .child(
-                    div()
-                        .font_semibold()
-                        .child(self.chat.channel.clone().unwrap_or_default()),
+                    div().font_semibold().child(
+                        self.chat
+                            .channel
+                            .clone()
+                            .unwrap_or_else(|| "Not in a channel".into()),
+                    ),
                 )
                 .child(
                     div()

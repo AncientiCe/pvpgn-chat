@@ -7,6 +7,7 @@
 
 mod chat_view;
 mod login_view;
+mod toast;
 
 use bnetchat::protocol::ServerEvent;
 use bnetchat::session::{Credentials, Session};
@@ -227,6 +228,9 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            // Toasts need an app identity (the Windows AppUserModelID).
+            cx.set_app_identity(toast::APP_ID, toast::APP_NAME);
+            toast::install();
             let settings = Settings::load();
             Theme::change(theme_mode(settings.dark), None, cx);
             cx.set_global(AppSettings(settings));

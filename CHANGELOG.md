@@ -23,8 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer drops them or disconnects you, and long messages are split into 160-character lines.
 - Automatic reconnect after a dropped connection, with a banner and a Reconnect now button.
   History and conversations are kept.
-- Desktop notifications and a taskbar flash for whispers, mentions and friend log-ons while
-  the window is in the background.
+- Desktop notifications and a taskbar flash for whispers, mentions, friend log-ons and kicks
+  while the window is in the background or minimized. On Windows the app adds a "PvPGN Chat"
+  Start Menu shortcut, which Windows needs before it shows the app's notification banners.
+- Being kicked says so, and by whom when the server tells us; the member list clears and one
+  click on the channel under Channel rejoins it.
 - Member list: game badges (TFT, RoC, BW, LoD…), operator section, whois and stats, server-side
   friend add/remove and squelch, kick and ban when you are an operator.
 - Transcript: date separators, a "New messages" line, per-user name colors, timestamps on

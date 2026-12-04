@@ -13,3 +13,9 @@ smol = "2"
 log = "0.4"
 serde_json = "1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Desktop notifications posted off the UI thread (see src/toast.rs). Same
+# versions and features GPUI already builds, so nothing extra is compiled.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["Data_Xml_Dom", "UI_Notifications", "Win32_System_Com"] }
+windows-registry = "0.6.1"
