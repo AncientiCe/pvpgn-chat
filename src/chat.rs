@@ -202,6 +202,10 @@ pub enum Notice {
     Kicked {
         text: String,
     },
+    /// A server-wide announcement (`/announce`, code 1006).
+    Broadcast {
+        text: String,
+    },
 }
 
 #[derive(Debug)]
@@ -520,7 +524,8 @@ impl ChatState {
                 self.push_whisper(&me, &to, text);
             }
             ServerEvent::Broadcast { text } => {
-                self.push(MessageKind::System, None, format!("Broadcast: {text}"))
+                self.push(MessageKind::System, None, format!("Broadcast: {text}"));
+                return Some(Notice::Broadcast { text });
             }
             ServerEvent::Channel { name } => {
                 self.users.clear();
@@ -1049,6 +1054,24 @@ mod tests {
         assert_eq!(
             kicked_by("me has been kicked by Op (spam).", "Me"),
             Some("Op".into())
+        );
+    }
+
+    #[test]
+    fn broadcasts_raise_a_notice() {
+        let mut s = ChatState::new("me");
+        let n = s.apply(parse_line(
+            "1006 _ \"Announcement from Admin: Server restart in 5 minutes\"",
+        ));
+        assert_eq!(
+            n,
+            Some(Notice::Broadcast {
+                text: "Announcement from Admin: Server restart in 5 minutes".into()
+            })
+        );
+        assert_eq!(
+            s.channel_log.messages.back().unwrap().text,
+            "Broadcast: Announcement from Admin: Server restart in 5 minutes"
         );
     }
 

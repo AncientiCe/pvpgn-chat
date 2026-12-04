@@ -280,6 +280,7 @@ impl ChatView {
                 ),
                 Notice::Presence { text } => ("Friends".to_string(), text),
                 Notice::Kicked { text } => ("Kicked".to_string(), text),
+                Notice::Broadcast { text } => ("Server broadcast".to_string(), text),
             };
             attention = true;
             if enabled {
