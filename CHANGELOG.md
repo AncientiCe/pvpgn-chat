@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+Whisper conversations, a live friends list, desktop notifications and flood protection, built
+on what PvPGN servers actually send to chat clients.
+
+### Upgrading
+
+1. Your theme preference moves from `theme.json` into `settings.json` on first start, and
+   `theme.json` is deleted.
+2. On Windows the app adds a "PvPGN Chat" shortcut to your Start Menu, and puts it back each
+   time it starts. Windows needs it to show the app's notification banners.
+
 ### Added
 
 - Whisper conversations: each person you whisper with gets a thread in the sidebar, with an
@@ -121,7 +133,8 @@ Windows, macOS (Apple silicon) and Linux.
 
 - First egui client and cross-platform release builds.
 
-[Unreleased]: https://github.com/AncientiCe/pvpgn-chat/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/AncientiCe/pvpgn-chat/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AncientiCe/pvpgn-chat/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AncientiCe/pvpgn-chat/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AncientiCe/pvpgn-chat/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/AncientiCe/pvpgn-chat/releases/tag/v0.0.1
