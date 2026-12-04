@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Alt+Up/Down switches conversations.
 - Friends panel from the server's `/friends list`: who is online and where, mutual friends
   marked, plus whisper, where-is, move up/down and remove from the right-click menu. Friend
-  log-on and log-off notices show as status lines instead of whispers.
+  log-on and log-off notices show as status lines instead of whispers. The list refreshes
+  itself every minute and after you change it, without blanking while it reloads.
 - Status menu: Away and Do Not Disturb (`/away`, `/dnd`), read back from the server's replies.
 - Command hints above the composer for PvPGN commands and host-bot commands (`.pub`, `!map`,
   `sc` and others), and Tab completion for commands and names. Up/Down recalls lines sent

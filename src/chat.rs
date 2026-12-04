@@ -234,8 +234,9 @@ pub struct ChatState {
     /// Who kicked us, from the server's "<me> has been kicked by <op>" line,
     /// until our own LEAVE arrives.
     kicked_by: Option<String>,
-    /// Whether we are collecting `/friends list` output.
-    reading_friends: bool,
+    /// `/friends list` output being collected; it replaces [`ChatState::friends`]
+    /// only once the list is complete, so a refresh never blanks the panel.
+    pending_friends: Option<Vec<Friend>>,
 }
 
 pub fn now_secs() -> u64 {
@@ -264,7 +265,7 @@ impl ChatState {
             highlight_words: Vec::new(),
             friends_stale: false,
             kicked_by: None,
-            reading_friends: false,
+            pending_friends: None,
         }
     }
 
@@ -427,8 +428,7 @@ impl ChatState {
             ("/friends" | "/f", Some(sub))
                 if sub.eq_ignore_ascii_case("list") || sub.eq_ignore_ascii_case("l") =>
             {
-                self.reading_friends = true;
-                self.friends.clear();
+                self.pending_friends = Some(Vec::new());
             }
             _ => {}
         }
@@ -536,17 +536,17 @@ impl ChatState {
                 self.channel = Some(channel);
                 self.topic = Some(topic);
             }
-            ServerEvent::FriendEntry(friend) => {
-                self.reading_friends = true;
-                match self
+            ServerEvent::FriendEntry(friend) => match self.pending_friends.as_mut() {
+                Some(pending) => pending.push(friend),
+                None => match self
                     .friends
                     .iter_mut()
                     .find(|f| f.name.eq_ignore_ascii_case(&friend.name))
                 {
                     Some(f) => *f = friend,
                     None => self.friends.push(friend),
-                }
-            }
+                },
+            },
             ServerEvent::Away { away } => {
                 self.away = away;
                 self.push_active(
@@ -572,13 +572,15 @@ impl ChatState {
             // Servers send blank INFO lines as spacers in their welcome text.
             ServerEvent::Info { text } if text.trim().is_empty() => {}
             ServerEvent::Info { text } => {
-                if self.reading_friends && is_friends_chrome(&text) {
+                if self.pending_friends.is_some() && is_friends_chrome(&text) {
                     if text.trim().starts_with("End of") {
-                        self.reading_friends = false;
+                        self.friends = self.pending_friends.take().unwrap_or_default();
                     }
                     return None;
                 }
-                self.reading_friends = false;
+                // Anything else ends the list; an unfinished one is dropped and
+                // the previous list stays.
+                self.pending_friends = None;
                 if let Some(by) = kicked_by(&text, &self.me) {
                     self.kicked_by = Some(by);
                 }
@@ -1136,7 +1138,13 @@ mod tests {
     #[test]
     fn friends_list_replaces_local_friends() {
         let mut s = ChatState::new("me");
+        feed(&mut s, &["1018 INFO \"1: *Old, offline\""]);
         s.record_sent("/friends list");
+        feed(&mut s, &["1018 INFO \"Your PvPGN - Friends List\""]);
+        assert!(
+            s.is_friend("old"),
+            "old list stays until the refresh is complete"
+        );
         feed(
             &mut s,
             &[
@@ -1153,6 +1161,10 @@ mod tests {
         assert!(s.friends_stale);
         assert_eq!(s.channel_log.messages.len(), 1);
         assert_eq!(s.friends.len(), 2);
+        assert!(
+            !s.is_friend("old"),
+            "the completed list replaces the old one"
+        );
         assert!(s.is_friend("bob"));
         assert!(!s.friends[0].online);
         assert!(s.friends[1].online);

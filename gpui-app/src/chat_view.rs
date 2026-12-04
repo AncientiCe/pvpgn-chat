@@ -28,6 +28,10 @@ const GROUP_WINDOW_SECS: u64 = 5 * 60;
 const RECONNECT_DELAYS: &[u64] = &[3, 10, 30, 60];
 /// Lines kept in the composer's Up/Down history.
 const HISTORY_LEN: usize = 100;
+/// How often the friends list is fetched again. PvPGN only announces mutual
+/// friends logging on and off, so channel moves and non-mutual friends would
+/// otherwise go stale. One short line, well inside the flood quota.
+const FRIENDS_REFRESH: Duration = Duration::from_secs(60);
 
 /// A member context-menu action, given the member's name.
 type MemberAction = Box<dyn Fn(&mut ChatView, &str, &mut Window, &mut Context<ChatView>)>;
@@ -73,6 +77,7 @@ pub struct ChatView {
     title: String,
     _reconnect_task: Option<Task<()>>,
     _pump_task: Option<Task<()>>,
+    _friends_task: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -147,6 +152,18 @@ impl ChatView {
             title: String::new(),
             _reconnect_task: None,
             _pump_task: None,
+            _friends_task: cx.spawn(async move |this, cx| loop {
+                cx.background_executor().timer(FRIENDS_REFRESH).await;
+                let alive = this.update(cx, |this, cx| {
+                    // Skip while offline or while lines are still queued.
+                    if this.session.is_some() && this.outbox.is_empty() {
+                        this.queue_line("/friends list", cx);
+                    }
+                });
+                if alive.is_err() {
+                    break;
+                }
+            }),
             _subscriptions: vec![input_sub, quit, keys],
         };
         // Fill the friends panel.
