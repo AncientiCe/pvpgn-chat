@@ -101,10 +101,13 @@ fn logs_in_streams_events_and_reports_disconnect() {
     ));
     assert_eq!(chat.channel.as_deref(), Some("W3"));
     assert_eq!(chat.topic.as_deref(), Some("be nice"));
-    assert_eq!(chat.users.len(), 2);
+    assert!(chat.users.is_empty(), "roster is cleared on disconnect");
     assert!(!chat.connected);
     assert!(
-        chat.messages.iter().any(|m| chat.is_highlight(m)),
+        chat.channel_log
+            .messages
+            .iter()
+            .any(|m| chat.is_highlight(m)),
         "mention of our name is highlighted"
     );
 }

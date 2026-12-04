@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Whisper conversations: each person you whisper with gets a thread in the sidebar, with an
+  unread count (red when it is a whisper or mentions you). Typing in a thread sends `/w`.
+  Alt+Up/Down switches conversations.
+- Friends panel from the server's `/friends list`: who is online and where, mutual friends
+  marked, plus whisper, where-is, move up/down and remove from the right-click menu. Friend
+  log-on and log-off notices show as status lines instead of whispers.
+- Status menu: Away and Do Not Disturb (`/away`, `/dnd`), read back from the server's replies.
+- Command hints above the composer for PvPGN commands and host-bot commands (`.pub`, `!map`,
+  `sc` and others), and Tab completion for commands and names. Up/Down recalls lines sent
+  earlier.
+- Flood protection: lines are paced to stay under PvPGN's message quota, so the server no
+  longer drops them or disconnects you, and long messages are split into 160-character lines.
+- Automatic reconnect after a dropped connection, with a banner and a Reconnect now button.
+  History and conversations are kept.
+- Desktop notifications and a taskbar flash for whispers, mentions and friend log-ons while
+  the window is in the background.
+- Member list: game badges (TFT, RoC, BW, LoD…), operator section, whois and stats, server-side
+  friend add/remove and squelch, kick and ban when you are an operator.
+- Transcript: date separators, a "New messages" line, per-user name colors, timestamps on
+  hover for grouped lines, and an optional compact layout.
+- Settings saved in `settings.json`: theme, compact messages, join/leave lines, notifications
+  and extra highlight words.
+
+### Changed
+
+- Times are shown in local time instead of UTC.
+- Mentions match your name as a whole word only.
+- User roles follow PvPGN's flag bits: admins (0x01), operators (0x08 and temporary 0x02).
+  The bot flag 0x10 no longer marks someone as an admin.
+- Ignore now uses the server's `/squelch`, so it applies everywhere, not only in this window.
+- The window is titled PvPGN Chat and shows the unread count.
+
+### Removed
+
+- `theme.json`; the theme preference moves into `settings.json` on first start.
+
 ## [0.2.0] - 2026-11-27
 
 A new desktop client built on [GPUI](https://www.gpui.rs/), the GPU-rendered UI framework from

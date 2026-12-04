@@ -621,6 +621,7 @@ dependencies = [
 name = "bnetchat"
 version = "0.2.0"
 dependencies = [
+ "chrono",
  "keyring",
  "serde",
  "serde_json",
