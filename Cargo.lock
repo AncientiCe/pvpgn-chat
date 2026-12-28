@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "bnetchat"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chrono",
  "keyring",
@@ -5121,7 +5121,7 @@ dependencies = [
 
 [[package]]
 name = "pvpgn-chat"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "bnetchat",
  "gpui-kit",
